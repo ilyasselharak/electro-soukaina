@@ -15,6 +15,7 @@ import type * as brands from "../brands.js";
 import type * as categories from "../categories.js";
 import type * as cloudinary from "../cloudinary.js";
 import type * as content from "../content.js";
+import type * as contentEdits from "../contentEdits.js";
 import type * as coupons from "../coupons.js";
 import type * as crons from "../crons.js";
 import type * as customers from "../customers.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   categories: typeof categories;
   cloudinary: typeof cloudinary;
   content: typeof content;
+  contentEdits: typeof contentEdits;
   coupons: typeof coupons;
   crons: typeof crons;
   customers: typeof customers;
