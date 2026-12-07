@@ -7,7 +7,8 @@ import type { AppLocale } from "@/lib/site";
 export async function generateMetadata({ params }: { params: Promise<{ locale: AppLocale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale });
-  return buildMetadata({ locale, path: "/track-order", title: t("meta.track"), description: t("track.subtitle") });
+  // A form for customers, with no content to rank: kept out of the index and the sitemap.
+  return buildMetadata({ locale, path: "/track-order", title: t("meta.track"), description: t("track.subtitle"), noindex: true });
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: AppLocale }> }) {

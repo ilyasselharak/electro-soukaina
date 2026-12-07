@@ -69,6 +69,13 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   if (!isAuthRoute(request)) {
     const hit = await findRedirect(request.nextUrl.pathname);
     if (hit) return NextResponse.redirect(new URL(hit.to, request.url), hit.code);
+    // The bare root always goes to French (no language detection): a permanent
+    // 308 instead of next-intl's temporary 307, so search engines keep /fr.
+    if (request.nextUrl.pathname === "/") {
+      const target = request.nextUrl.clone();
+      target.pathname = `/${routing.defaultLocale}`;
+      return NextResponse.redirect(target, 308);
+    }
   }
   // The storefront keeps customer sessions in the browser, not in cookies, so
   // it only needs language routing.

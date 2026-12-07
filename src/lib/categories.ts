@@ -4,6 +4,21 @@ import type { api } from "@convex/_generated/api";
 export type CategoryItem = FunctionReturnType<typeof api.categories.listPublic>[number];
 export type CategoryNode = CategoryItem & { children: CategoryNode[] };
 
+/**
+ * Published products per category slug, sub-categories included (the same set a
+ * category page lists). A slug that is missing from the map has no product.
+ */
+export function categoryTreeCounts(list: CategoryItem[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const visit = (node: CategoryNode): number => {
+    const total = node.productCount + node.children.reduce((sum, child) => sum + visit(child), 0);
+    counts.set(node.slug, total);
+    return total;
+  };
+  buildTree(list).forEach(visit);
+  return counts;
+}
+
 export function buildTree(list: CategoryItem[]): CategoryNode[] {
   const map = new Map<string, CategoryNode>();
   list.forEach((c) => map.set(c._id, { ...c, children: [] }));
