@@ -46,11 +46,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const settings = await getSettings({});
+  // Canonical, hreflang and robots are set by each page. Left in the layout they
+  // would also land on 404 pages (a canonical to the home page and a second
+  // robots meta next to the noindex Next.js adds).
   const base = await buildMetadata({ locale: locale as AppLocale, path: "" });
   const siteTitle = (locale === "ar" ? settings.seo.siteTitleAr : settings.seo.siteTitleFr) || settings.storeName;
   const favicon = settings.favicon ? cldUrl(settings.favicon, { width: 64, height: 64, crop: "fill", format: "auto" }) : undefined;
   return {
     ...base,
+    alternates: undefined,
+    robots: undefined,
+    openGraph: base.openGraph ? { ...base.openGraph, url: undefined } : undefined,
     title: { default: siteTitle, template: `%s | ${settings.storeName}` },
     applicationName: settings.storeName,
     icons: favicon ? { icon: favicon, apple: cldUrl(settings.favicon, { width: 180, height: 180, crop: "fill" }) } : undefined,

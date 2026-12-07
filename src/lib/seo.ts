@@ -2,12 +2,17 @@ import "server-only";
 import type { Metadata } from "next";
 import { getSettings } from "./convex-server";
 import { ogImageUrl, cldUrl, type ImageAsset } from "./cloudinary";
-import { SITE_IS_LOCAL, SITE_URL, SITE_NAME, type AppLocale } from "./site";
+import { SITE_URL, SITE_NAME, canonicalOrigin, isLocalOrigin, type AppLocale } from "./site";
 import { formatPrice } from "./format";
+
+/** Canonical origin from Admin → SEO (else NEXT_PUBLIC_SITE_URL), always normalised to the live host. */
+export function resolveBaseUrl(canonicalBase?: string | null) {
+  return canonicalBase?.trim() ? canonicalOrigin(canonicalBase) : SITE_URL;
+}
 
 export async function getBaseUrl() {
   const settings = await getSettings({});
-  return (settings.seo.canonicalBase || SITE_URL).replace(/\/$/, "");
+  return resolveBaseUrl(settings.seo.canonicalBase);
 }
 
 type PageMetaInput = {
@@ -32,7 +37,7 @@ type PageMetaInput = {
 /** Localised metadata with canonical, hreflang alternates, Open Graph and Twitter cards. */
 export async function buildMetadata(input: PageMetaInput): Promise<Metadata> {
   const settings = await getSettings({});
-  const base = (settings.seo.canonicalBase || SITE_URL).replace(/\/$/, "");
+  const base = resolveBaseUrl(settings.seo.canonicalBase);
   const seo = settings.seo;
   const isAr = input.locale === "ar";
   const siteTitle = (isAr ? seo.siteTitleAr : seo.siteTitleFr) || SITE_NAME;
@@ -41,8 +46,8 @@ export async function buildMetadata(input: PageMetaInput): Promise<Metadata> {
   const url = `${base}/${input.locale}${input.path}`;
   const canonical = input.canonical || url;
   const image = ogImageUrl(input.image) ?? ogImageUrl(seo.ogImage ?? null);
-  // Never indexed while the address is still a local or unset one.
-  const index = seo.robotsIndex && !input.noindex && !(SITE_IS_LOCAL && !settings.seo.canonicalBase);
+  // Never indexed while the address is a local one (development only: production never resolves to localhost).
+  const index = seo.robotsIndex && !input.noindex && !isLocalOrigin(base);
   const follow = seo.robotsFollow && !input.nofollow;
   const title = input.title
     ? input.absoluteTitle

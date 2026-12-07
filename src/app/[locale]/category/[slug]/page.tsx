@@ -3,7 +3,8 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, permanentRedirect } from "@/i18n/navigation";
-import { getCategoryBySlug, getListing } from "@/lib/convex-server";
+import { getCategories, getCategoryBySlug, getListing } from "@/lib/convex-server";
+import { categoryTreeCounts } from "@/lib/categories";
 import { buildMetadata, getBaseUrl } from "@/lib/seo";
 import { isFiltered, parseListingParams, toSearchString } from "@/lib/listing";
 import { Breadcrumbs, type Crumb } from "@/components/store/breadcrumbs";
@@ -29,7 +30,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const seoTitle = loc(c.seo, "title", locale);
   const description = loc(c.seo, "description", locale) || loc(c, "description", locale) || undefined;
   const pageSuffix = lp.page > 1 ? ` — ${t("page", { page: lp.page })}` : "";
-  const base = await getBaseUrl();
+  const [base, categories] = await Promise.all([getBaseUrl(), getCategories({})]);
+  // An empty category is a soft 404: kept out of the index (links still followed) until it has products.
+  const empty = !categoryTreeCounts(categories).get(c.slug);
   return buildMetadata({
     locale,
     path: `/category/${c.slug}`,
@@ -40,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     image: c.seo?.ogImage ?? c.banner ?? c.image,
     ogTitle: c.seo?.ogTitle,
     ogDescription: c.seo?.ogDescription,
-    noindex: c.seo?.noindex || isFiltered(lp),
+    noindex: c.seo?.noindex || isFiltered(lp) || empty,
     nofollow: c.seo?.nofollow,
   });
 }

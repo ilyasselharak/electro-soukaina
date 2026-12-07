@@ -13,6 +13,17 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 import type { ImageAsset } from "@/lib/cloudinary";
+import { PRODUCTION_ORIGIN, canonicalOrigin } from "@/lib/site";
+
+/** Warning when the canonical base is not the live host (the site corrects it, but the setting should match). */
+function canonicalWarning(value: string) {
+  const v = value.trim().replace(/\/$/, "");
+  if (!v || v === PRODUCTION_ORIGIN) return null;
+  const used = canonicalOrigin(v, true);
+  return used === PRODUCTION_ORIGIN
+    ? `Cette adresse redirige vers ${PRODUCTION_ORIGIN} : le site utilise donc ${PRODUCTION_ORIGIN}. Enregistrez plutôt ${PRODUCTION_ORIGIN}.`
+    : `Attention : le site est servi sur ${PRODUCTION_ORIGIN}. Avec ${used}, les canonical, hreflang et le sitemap pointeront vers un autre domaine.`;
+}
 
 type SeoForm = {
   siteTitleFr: string;
@@ -55,7 +66,10 @@ function SeoEditor({ initial }: { initial: SeoForm }) {
       <Panel title="Indexation et URL canonique">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="URL canonique du site" hint="Domaine de production, ex. https://www.electro-soukaina.ma (utilisé pour canonical, sitemap, hreflang)." className="md:col-span-2">
-            <input className={inputClass} type="url" value={f.canonicalBase} onChange={(e) => set({ canonicalBase: e.target.value })} placeholder="https://" />
+            <input className={inputClass} type="url" value={f.canonicalBase} onChange={(e) => set({ canonicalBase: e.target.value })} placeholder={PRODUCTION_ORIGIN} />
+            {canonicalWarning(f.canonicalBase) && (
+              <p role="alert" className="mt-1.5 text-xs font-medium text-amber-600">{canonicalWarning(f.canonicalBase)}</p>
+            )}
           </Field>
           <label className="flex items-center justify-between rounded-xl border p-4 text-sm font-medium">
             <span>Autoriser l&apos;indexation (index)<span className="block text-xs font-normal text-muted-foreground">Désactiver bloque tout le site dans robots.txt.</span></span>
