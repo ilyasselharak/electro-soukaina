@@ -69,11 +69,13 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   if (!isAuthRoute(request)) {
     const hit = await findRedirect(request.nextUrl.pathname);
     if (hit) return NextResponse.redirect(new URL(hit.to, request.url), hit.code);
-    // The bare root always goes to French (no language detection): a permanent
-    // 308 instead of next-intl's temporary 307, so search engines keep /fr.
-    if (request.nextUrl.pathname === "/") {
+    // Any path without a language (the bare root included) goes to French, no
+    // language detection: a permanent 308 instead of next-intl's temporary 307,
+    // so search engines keep the /fr address. The query string is kept.
+    const { pathname } = request.nextUrl;
+    if (!routing.locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`))) {
       const target = request.nextUrl.clone();
-      target.pathname = `/${routing.defaultLocale}`;
+      target.pathname = pathname === "/" ? `/${routing.defaultLocale}` : `/${routing.defaultLocale}${pathname}`;
       return NextResponse.redirect(target, 308);
     }
   }

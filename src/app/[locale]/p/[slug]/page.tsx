@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { RichText } from "@/components/shared/rich-text";
 import { getPage } from "@/lib/convex-server";
-import { buildMetadata, getBaseUrl } from "@/lib/seo";
+import { buildMetadata, getBaseUrl, notFoundMetadata } from "@/lib/seo";
 import { loc } from "@/lib/format";
 import type { AppLocale } from "@/lib/site";
 
@@ -15,7 +15,7 @@ export const generateStaticParams = async () => [];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const p = await getPage({ slug });
-  if (!p) return {};
+  if (!p) return notFoundMetadata(locale);
   return buildMetadata({ locale, path: `/p/${slug}`, title: loc(p.seo, "title", locale) || loc(p, "title", locale), description: loc(p.seo, "description", locale) || undefined, noindex: p.seo?.noindex });
 }
 

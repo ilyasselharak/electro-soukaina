@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getBrandBySlug, getListing } from "@/lib/convex-server";
-import { buildMetadata, getBaseUrl } from "@/lib/seo";
+import { buildMetadata, getBaseUrl, notFoundMetadata } from "@/lib/seo";
 import { isFiltered, parseListingParams } from "@/lib/listing";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { ListingView } from "@/components/store/listing/listing-view";
@@ -20,7 +20,7 @@ type Props = {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const brand = await getBrandBySlug({ slug });
-  if (!brand) return {};
+  if (!brand) return notFoundMetadata(locale);
   const t = await getTranslations({ locale, namespace: "meta" });
   const lp = parseListingParams(await searchParams);
   return buildMetadata({

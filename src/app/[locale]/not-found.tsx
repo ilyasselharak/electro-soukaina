@@ -1,7 +1,17 @@
-import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+import { hasLocale, useTranslations } from "next-intl";
 import { SearchX } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
+import { routing } from "@/i18n/routing";
+import { notFoundMetadata } from "@/lib/seo";
+
+/** Own title and description for the 404 page (otherwise it shows the home title). Next adds the noindex. */
+export async function generateMetadata(props: { params?: Promise<{ locale?: string }> }): Promise<Metadata> {
+  const requested = (await props.params)?.locale;
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
+  return notFoundMetadata(locale);
+}
 
 export default function NotFound() {
   const t = useTranslations("errors");

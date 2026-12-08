@@ -1,8 +1,9 @@
 import "server-only";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getSettings } from "./convex-server";
 import { ogImageUrl, cldUrl, type ImageAsset } from "./cloudinary";
-import { SITE_URL, SITE_NAME, canonicalOrigin, isLocalOrigin, type AppLocale } from "./site";
+import { SITE_URL, SITE_NAME, SITE_NAME_AR, canonicalOrigin, isLocalOrigin, type AppLocale } from "./site";
 import { formatPrice } from "./format";
 
 /** Canonical origin from Admin → SEO (else NEXT_PUBLIC_SITE_URL), always normalised to the live host. */
@@ -13,6 +14,54 @@ export function resolveBaseUrl(canonicalBase?: string | null) {
 export async function getBaseUrl() {
   const settings = await getSettings({});
   return resolveBaseUrl(settings.seo.canonicalBase);
+}
+
+/** Longest title Google shows in full; the store name is only added when the whole title fits. */
+export const TITLE_MAX = 60;
+const TITLE_EDGES = /^[\s|–—:·•,-]+|[\s|–—:·•,-]+$/gu;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Store name in the page language: Arabic spelling on AR pages. */
+export function localStoreName(locale: AppLocale, storeName: string = SITE_NAME) {
+  return locale === "ar" ? SITE_NAME_AR : storeName;
+}
+
+/** Matches the store name in Latin ("Electro Soukaina", "electro-soukaina") or Arabic script. */
+function storeNamePattern(storeName: string) {
+  const names = [String.raw`electro[\s-]*soukaina`, String.raw`إلكترو\s*سكينة`];
+  if (storeName && !/^electro[\s-]*soukaina$/i.test(storeName)) names.push(escapeRe(storeName));
+  return new RegExp(names.join("|"), "giu");
+}
+
+/**
+ * Final <title>: a title that already names the store once is used as written;
+ * otherwise " | <store name>" is added only when the whole title stays within
+ * TITLE_MAX characters (nothing is ever cut). A title naming the store twice
+ * (e.g. two titles glued together) keeps its longest part, then the same rule.
+ */
+export function storeTitle(title: string, locale: AppLocale, storeName: string = SITE_NAME) {
+  const re = storeNamePattern(storeName);
+  const hits = title.match(re)?.length ?? 0;
+  if (hits === 1) return title.trim();
+  let core = title.trim();
+  if (hits > 1) {
+    const parts = title.split(re).map((x) => x.replace(TITLE_EDGES, "")).filter(Boolean);
+    core = parts.reduce((a, b) => (b.length > a.length ? b : a), "");
+    if (!core) return localStoreName(locale, storeName);
+  }
+  const full = `${core} | ${localStoreName(locale, storeName)}`;
+  return [...full].length <= TITLE_MAX ? full : core;
+}
+
+/**
+ * Title and description of the 404 page. Used by not-found.tsx and by every page whose
+ * record is missing: the browser keeps the page's own metadata once the 404 is shown.
+ */
+export async function notFoundMetadata(locale: AppLocale): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: "errors" });
+  const title = storeTitle(t("notFoundTitle"), locale);
+  const description = t("notFoundText");
+  return { title: { absolute: title }, description, openGraph: { title, description }, twitter: { title, description } };
 }
 
 type PageMetaInput = {
@@ -30,7 +79,7 @@ type PageMetaInput = {
   nofollow?: boolean;
   paired?: boolean;
   type?: "website" | "article";
-  /** Use the title as-is (skip the "| Electro Soukaina" template). */
+  /** Use the title as-is (no store name added, no clean-up). */
   absoluteTitle?: boolean;
 };
 
@@ -49,18 +98,17 @@ export async function buildMetadata(input: PageMetaInput): Promise<Metadata> {
   // Never indexed while the address is a local one (development only: production never resolves to localhost).
   const index = seo.robotsIndex && !input.noindex && !isLocalOrigin(base);
   const follow = seo.robotsFollow && !input.nofollow;
+  // Always absolute: the layout template would add the store name a second time.
   const title = input.title
     ? input.absoluteTitle
-      ? { absolute: input.title }
-      : input.title
-    : { absolute: siteTitle };
-  // Over 65 characters Google cuts the title: the store name is left out.
-  const fitted = typeof title === "string" && title.length + (settings.storeName || SITE_NAME).length + 3 > 65 ? { absolute: title } : title;
+      ? input.title
+      : storeTitle(input.title, input.locale, settings.storeName || SITE_NAME)
+    : siteTitle;
   const keywords = [...(input.keywords ?? []), ...(input.keywords?.length ? [] : seo.keywords ?? [])];
 
   return {
     metadataBase: new URL(base),
-    title: fitted,
+    title: { absolute: title },
     description,
     keywords: keywords.length ? keywords : undefined,
     alternates: {
