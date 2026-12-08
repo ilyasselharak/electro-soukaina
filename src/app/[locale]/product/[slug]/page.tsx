@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Banknote, Headset, ShieldCheck, Truck } from "lucide-react";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getProductBySlug, getRelated, getSettings } from "@/lib/convex-server";
-import { buildMetadata, faqJsonLd, getBaseUrl, productJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, getBaseUrl, productJsonLd, notFoundMetadata } from "@/lib/seo";
 import { formatPrice, loc } from "@/lib/format";
 import { Breadcrumbs, type Crumb } from "@/components/store/breadcrumbs";
 import { ProductGallery } from "@/components/store/product/gallery";
@@ -41,7 +41,8 @@ type Props = { params: Promise<{ locale: AppLocale; slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const res = await getProductBySlug({ slug });
-  if (!res || res.kind !== "product") return {};
+  if (!res) return notFoundMetadata(locale);
+  if (res.kind !== "product") return {};
   const p = res.product;
   const name = loc(p, "name", locale);
   const seo = p.seo;

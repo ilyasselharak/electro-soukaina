@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { JsonLd } from "@/components/shared/json-ld";
 import { RichText } from "@/components/shared/rich-text";
 import { getPost } from "@/lib/convex-server";
-import { buildMetadata, getBaseUrl } from "@/lib/seo";
+import { buildMetadata, getBaseUrl, notFoundMetadata } from "@/lib/seo";
 import { loc } from "@/lib/format";
 import type { AppLocale } from "@/lib/site";
 
@@ -17,7 +17,7 @@ export const generateStaticParams = async () => [];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const p = await getPost({ slug });
-  if (!p) return {};
+  if (!p) return notFoundMetadata(locale);
   return buildMetadata({ locale, path: `/blog/${slug}`, title: loc(p.seo, "title", locale) || loc(p, "title", locale), description: loc(p.seo, "description", locale) || loc(p, "excerpt", locale) || undefined, image: p.seo?.ogImage ?? p.image, type: "article", noindex: p.seo?.noindex });
 }
 

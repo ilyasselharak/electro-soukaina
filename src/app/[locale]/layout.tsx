@@ -5,7 +5,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getCategories, getMenus, getSettings } from "@/lib/convex-server";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, localStoreName } from "@/lib/seo";
 import { buildTree } from "@/lib/categories";
 import { cldUrl } from "@/lib/cloudinary";
 import { PublicConvexProvider } from "@/providers/convex-provider";
@@ -57,7 +57,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     alternates: undefined,
     robots: undefined,
     openGraph: base.openGraph ? { ...base.openGraph, url: undefined } : undefined,
-    title: { default: siteTitle, template: `%s | ${settings.storeName}` },
+    // Pages built with buildMetadata set an absolute title; the template only covers the rest.
+    title: { default: siteTitle, template: `%s | ${localStoreName(locale as AppLocale, settings.storeName)}` },
     applicationName: settings.storeName,
     icons: favicon ? { icon: favicon, apple: cldUrl(settings.favicon, { width: 180, height: 180, crop: "fill" }) } : undefined,
     formatDetection: { telephone: false },

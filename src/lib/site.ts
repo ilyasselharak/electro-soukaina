@@ -48,6 +48,8 @@ export const SITE_URL = canonicalOrigin(process.env.NEXT_PUBLIC_SITE_URL);
 /** True only in development: a production build never resolves to a local address. */
 export const SITE_IS_LOCAL = isLocalOrigin(SITE_URL);
 export const SITE_NAME = "Electro Soukaina";
+/** Arabic spelling of the store name, as written across src/messages/ar.json. */
+export const SITE_NAME_AR = "إلكترو سكينة";
 export const LOCALES = ["fr", "ar"] as const;
 export type AppLocale = (typeof LOCALES)[number];
 

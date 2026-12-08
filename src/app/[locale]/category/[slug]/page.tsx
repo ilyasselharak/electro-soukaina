@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getCategories, getCategoryBySlug, getListing } from "@/lib/convex-server";
 import { categoryTreeCounts } from "@/lib/categories";
-import { buildMetadata, getBaseUrl } from "@/lib/seo";
+import { buildMetadata, getBaseUrl, notFoundMetadata } from "@/lib/seo";
 import { isFiltered, parseListingParams, toSearchString } from "@/lib/listing";
 import { Breadcrumbs, type Crumb } from "@/components/store/breadcrumbs";
 import { ListingView } from "@/components/store/listing/listing-view";
@@ -22,7 +22,8 @@ type Props = {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const res = await getCategoryBySlug({ slug });
-  if (!res || res.kind !== "category") return {};
+  if (!res) return notFoundMetadata(locale);
+  if (res.kind !== "category") return {};
   const c = res.category;
   const lp = parseListingParams(await searchParams);
   const t = await getTranslations({ locale, namespace: "meta" });
