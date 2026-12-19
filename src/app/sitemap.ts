@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getContentSitemap, getSettings, getSitemapEntries } from "@/lib/convex-server";
 import { categoryTreeCounts } from "@/lib/categories";
+import { photoUrl } from "@/lib/photos";
 import { resolveBaseUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -64,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       both(`/brand/${b.slug}`, { lastModified: new Date(b.updatedAt), changeFrequency: "weekly", priority: 0.5 }),
     ),
     ...entries.products.flatMap((p): MetadataRoute.Sitemap => {
-      const extra = { lastModified: new Date(p.updatedAt), changeFrequency: "weekly" as const, priority: 0.7, images: p.image ? [p.image] : undefined };
+      const extra = { lastModified: new Date(p.updatedAt), changeFrequency: "weekly" as const, priority: 0.7, images: p.image ? [photoUrl(base, p.image)] : undefined };
       // Without an Arabic text, only the French page is listed (the Arabic one is noindex).
       return p.translated ? both(`/product/${p.slug}`, extra) : [{ url: `${base}/fr/product/${p.slug}`, ...extra }];
     }),

@@ -7,6 +7,7 @@ import { Price } from "./price";
 import { AddToCartButton } from "./add-to-cart-button";
 import { WishlistButton } from "./account/wishlist-button";
 import { Stars } from "./stars";
+import { photoAlt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type ProductCardData = Omit<FunctionReturnType<typeof api.products.byIds>[number], "lineKey">;
@@ -41,7 +42,7 @@ export function ProductCard({
       <Link href={`/product/${product.slug}`} className="relative block" aria-label={name}>
         <ProductImage
           image={product.image}
-          alt={name}
+          alt={photoAlt(product.image?.alt, name, locale)}
           sizes="(min-width:1280px) 300px, (min-width:768px) 33vw, 50vw"
           priority={priority}
           className="aspect-square"

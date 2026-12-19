@@ -14,6 +14,8 @@
     "brandTitle": "{brand} — Produits et prix au Maroc",
     "brandDescription": "Tous les produits {brand} disponibles chez Electro Soukaina, livrés partout au Maroc.",
     "brands": "Nos marques",
+    "brandsDescription": "Toutes les marques d'électroménager et d'électronique vendues chez Electro Soukaina. Livraison partout au Maroc et paiement à la livraison.",
+    "productSuffix": "Livraison au Maroc, paiement à la livraison.",
     "page": "Page {page}",
     "account": "Mon compte",
     "login": "Connexion"

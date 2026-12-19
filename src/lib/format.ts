@@ -36,3 +36,8 @@ export function whatsappLink(number: string | undefined, text: string) {
   else if (n.startsWith("0")) n = `212${n.slice(1)}`;
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
+
+/** The photo's own description when it is written in the page's language, else the fallback. */
+export function photoAlt(alt: string | undefined, fallback: string, locale: AppLocale | string) {
+  return alt && /[\u0600-\u06ff]/.test(alt) === (locale === "ar") ? alt : fallback;
+}

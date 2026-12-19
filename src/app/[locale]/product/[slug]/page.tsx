@@ -6,6 +6,7 @@ import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getProductBySlug, getRelated, getSettings } from "@/lib/convex-server";
 import { buildMetadata, faqJsonLd, getBaseUrl, productJsonLd, notFoundMetadata } from "@/lib/seo";
 import { formatPrice, loc } from "@/lib/format";
+import { autoDescription } from "@/lib/meta-text";
 import { Breadcrumbs, type Crumb } from "@/components/store/breadcrumbs";
 import { ProductGallery } from "@/components/store/product/gallery";
 import { PurchasePanel } from "@/components/store/product/purchase-panel";
@@ -46,11 +47,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = res.product;
   const name = loc(p, "name", locale);
   const seo = p.seo;
+  const t = await getTranslations({ locale, namespace: "meta" });
   const description =
     loc(seo, "description", locale) ||
-    loc(p, "shortDescription", locale) ||
-    loc(p, "description", locale).slice(0, 160) ||
-    undefined;
+    autoDescription(loc(p, "shortDescription", locale) || loc(p, "description", locale), name, t("productSuffix"));
   return buildMetadata({
     locale,
     path: `/product/${p.slug}`,

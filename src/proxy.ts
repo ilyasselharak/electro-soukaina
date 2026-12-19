@@ -86,5 +86,5 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 
 export const config = {
   // Everything except Next internals, metadata routes and static files.
-  matcher: ["/((?!_next|_vercel|sitemap.xml|robots.txt|manifest.webmanifest|.*\\..*).*)", "/api/auth"],
+  matcher: ["/((?!_next|photos/|_vercel|sitemap.xml|robots.txt|manifest.webmanifest|.*\\..*).*)", "/api/auth"],
 };
