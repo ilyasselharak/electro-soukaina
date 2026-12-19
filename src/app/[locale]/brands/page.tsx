@@ -12,7 +12,7 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: Promise<{ locale: AppLocale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
-  return buildMetadata({ locale, path: "/brands", title: t("brands") });
+  return buildMetadata({ locale, path: "/brands", title: t("brands"), description: t("brandsDescription") });
 }
 
 export default async function BrandsPage({ params }: { params: Promise<{ locale: AppLocale }> }) {

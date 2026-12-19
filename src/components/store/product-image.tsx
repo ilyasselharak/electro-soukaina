@@ -24,7 +24,7 @@ export function ProductImage({
       {image?.url ? (
         <Image
           src={image.url}
-          alt={image.alt || alt}
+          alt={alt}
           fill
           sizes={sizes}
           priority={priority}

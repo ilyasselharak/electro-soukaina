@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getSettings } from "./convex-server";
 import { ogImageUrl, cldUrl, type ImageAsset } from "./cloudinary";
+import { plainText } from "./meta-text";
+import { photoUrl, socialPhotoUrl } from "./photos";
 import { SITE_URL, SITE_NAME, SITE_NAME_AR, canonicalOrigin, isLocalOrigin, type AppLocale } from "./site";
 import { formatPrice } from "./format";
 
@@ -94,7 +96,10 @@ export async function buildMetadata(input: PageMetaInput): Promise<Metadata> {
     input.description || (isAr ? seo.siteDescriptionAr : seo.siteDescriptionFr) || undefined;
   const url = `${base}/${input.locale}${input.path}`;
   const canonical = input.canonical || url;
-  const image = ogImageUrl(input.image) ?? ogImageUrl(seo.ogImage ?? null);
+  const source = ogImageUrl(input.image) ?? ogImageUrl(seo.ogImage ?? null);
+  const image = source && socialPhotoUrl(base, source);
+  // Only Cloudinary pads the photo to 1200×630: other photos keep their own, undeclared size.
+  const size = source?.includes("/image/upload/") ? { width: 1200, height: 630 } : {};
   // Never indexed while the address is a local one (development only: production never resolves to localhost).
   const index = seo.robotsIndex && !input.noindex && !isLocalOrigin(base);
   const follow = seo.robotsFollow && !input.nofollow;
@@ -128,7 +133,7 @@ export async function buildMetadata(input: PageMetaInput): Promise<Metadata> {
       description: input.ogDescription || description,
       locale: isAr ? "ar_MA" : "fr_MA",
       alternateLocale: isAr ? ["fr_MA"] : ["ar_MA"],
-      images: image ? [{ url: image, width: 1200, height: 630 }] : undefined,
+      images: image ? [{ url: image, ...size }] : undefined,
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
@@ -160,6 +165,16 @@ export function breadcrumbJsonLd(base: string, items: { name: string; path: stri
   };
 }
 
+/** Products of a listing page, in the order shown. */
+export function itemListJsonLd(base: string, locale: AppLocale | string, products: { slug: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    numberOfItems: products.length,
+    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${base}/${locale}/product/${p.slug}` })),
+  };
+}
+
 export function organizationJsonLd(
   base: string,
   settings: Awaited<ReturnType<typeof getSettings>>,
@@ -171,7 +186,7 @@ export function organizationJsonLd(
     "@id": `${base}/#organization`,
     name: settings.storeName,
     url: base,
-    logo: settings.logo ? cldUrl(settings.logo, { width: 512 }) : undefined,
+    logo: settings.logo ? photoUrl(base, cldUrl(settings.logo, { width: 512 })!) : undefined,
     email: settings.email || undefined,
     telephone: settings.phone || undefined,
     sameAs: sameAs.length ? sameAs : undefined,
@@ -208,7 +223,7 @@ export function localBusinessJsonLd(
     "@id": `${base}/#store`,
     name: settings.storeName,
     url: base,
-    image: settings.logo ? cldUrl(settings.logo, { width: 512 }) : undefined,
+    image: settings.logo ? photoUrl(base, cldUrl(settings.logo, { width: 512 })!) : undefined,
     telephone: settings.phone || undefined,
     email: settings.email || undefined,
     priceRange: "$$",
@@ -271,8 +286,8 @@ export function productJsonLd(base: string, locale: AppLocale, p: ProductForLd) 
     sku: p.sku,
     gtin13: p.barcode && /^\d{13}$/.test(p.barcode) ? p.barcode : undefined,
     mpn,
-    description: description?.replace(/\*\*|^#+\s*/gm, "").slice(0, 5000),
-    image: p.images.map((img) => img.url).filter(Boolean),
+    description: (description && plainText(description).slice(0, 5000)) || (isAr ? p.nameAr : p.nameFr),
+    image: p.images.filter((img) => img.url).map((img) => photoUrl(base, img.url)),
     brand: p.brandDetail ? { "@type": "Brand", name: p.brandDetail.name } : undefined,
     aggregateRating: p.ratingCount > 0 ? { "@type": "AggregateRating", ratingValue: p.ratingAvg.toFixed(1), reviewCount: p.ratingCount, bestRating: 5, worstRating: 1 } : undefined,
     offers: prices.length > 1 && new Set(prices).size > 1

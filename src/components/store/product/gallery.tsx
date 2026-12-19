@@ -2,14 +2,16 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Expand, ImageOff } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { ImageAsset } from "@/lib/cloudinary";
+import { photoAlt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function ProductGallery({ images, name, discount }: { images: ImageAsset[]; name: string; discount: number }) {
   const t = useTranslations("product");
+  const locale = useLocale();
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [lightbox, setLightbox] = useState(false);
@@ -50,7 +52,7 @@ export function ProductGallery({ images, name, discount }: { images: ImageAsset[
         >
           <Image
             src={img.url}
-            alt={img.alt || `${name} — ${t("imageOf", { index: active + 1, total: count })}`}
+            alt={photoAlt(img.alt, count > 1 ? `${name} — ${t("imageOf", { index: active + 1, total: count })}` : name, locale)}
             fill
             priority
             sizes="(min-width:1024px) 560px, 100vw"
@@ -96,7 +98,7 @@ export function ProductGallery({ images, name, discount }: { images: ImageAsset[
         <DialogContent className="max-w-[min(96vw,1100px)] border-0 bg-white p-2 sm:max-w-[min(96vw,1100px)] sm:p-4">
           <DialogTitle className="sr-only">{name}</DialogTitle>
           <div className="relative aspect-square max-h-[82vh] w-full sm:aspect-[4/3]">
-            <Image src={img.url} alt={img.alt || name} fill sizes="96vw" className="object-contain" />
+            <Image src={img.url} alt={photoAlt(img.alt, name, locale)} fill sizes="96vw" className="object-contain" />
           </div>
           {count > 1 && (
             <>

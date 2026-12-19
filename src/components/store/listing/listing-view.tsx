@@ -6,7 +6,9 @@ import type { api } from "@convex/_generated/api";
 import { ProductGrid } from "../product-grid";
 import { FiltersSheet, FiltersSidebar, SortSelect } from "./listing-controls";
 import { PaginationLinks } from "./pagination-links";
-import type { ListingParams } from "@/lib/listing";
+import { JsonLd } from "@/components/shared/json-ld";
+import { isFiltered, type ListingParams } from "@/lib/listing";
+import { getBaseUrl, itemListJsonLd } from "@/lib/seo";
 
 type Listing = NonNullable<FunctionReturnType<typeof api.products.listing>>;
 
@@ -30,6 +32,7 @@ export async function ListingView({
     params.brands.length + (params.minPrice !== undefined || params.maxPrice !== undefined ? 1 : 0) + (params.inStock ? 1 : 0);
   const filtered = activeCount > 0;
   const now = serverNow();
+  const base = await getBaseUrl();
 
   return (
     <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
@@ -47,6 +50,7 @@ export async function ListingView({
         </div>
         {data.items.length ? (
           <>
+            {!q && !isFiltered(params) && <JsonLd data={itemListJsonLd(base, locale, data.items)} />}
             <ProductGrid products={data.items} now={now} priorityCount={4} className="lg:grid-cols-3 xl:grid-cols-4" />
             <PaginationLinks basePath={basePath} params={params} page={data.page} pageCount={data.pageCount} q={q} />
           </>
